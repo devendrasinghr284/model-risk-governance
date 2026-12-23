@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  validate-mrm-engine:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Smoke test pure-Python fallback
+        run: |
+          python src/governance_engine.py --pure-python
+
+      - name: Install runtime and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run governance engine and verify audit-pack exports
+        run: |
+          python src/governance_engine.py
+          test -s data/scored_cohorts.csv
+          test -s data/monitoring_scorecard.csv
+          test -s data/feature_drift_csi.csv
+          test -s data/calibration_buckets.csv
+          test -s data/override_exception_summary.csv
+          test -s data/governance_audit_pack.json
+
+      - name: Run pytest suite
+        run: |
+          pytest -q
